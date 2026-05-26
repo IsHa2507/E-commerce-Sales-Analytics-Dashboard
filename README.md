@@ -109,17 +109,6 @@ Invoice,StockCode,Description,Quantity,InvoiceDate,Price,Customer ID,Country
 
 ---
 
-## Files in This Project
-
-```
-├── README.md                        ← this file
-├── sample_fashion_store.csv         ← sample dataset 1 (fashion, 1,236 rows)
-├── sample_electronics_store.csv     ← sample dataset 2 (electronics, 782 rows)
-└── online_retail_II.csv             ← default dataset (1,067K rows, real data)
-```
-
----
-
 ## Built With
 
 - [Chart.js 4.4](https://www.chartjs.org/) — charts and visualizations
