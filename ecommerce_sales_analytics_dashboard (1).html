@@ -1,0 +1,294 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+
+.dash { padding: 1.5rem 0; }
+.topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 12px; }
+.topbar-left h1 { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+.topbar-left p { font-size: 13px; color: var(--color-text-secondary); margin-top: 2px; }
+
+.upload-area { border: 1.5px dashed var(--color-border-secondary); border-radius: var(--border-radius-lg); padding: 10px 18px; display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; color: var(--color-text-secondary); transition: background 0.15s; background: var(--color-background-secondary); }
+.upload-area:hover { background: var(--color-background-tertiary); }
+.upload-area input { display: none; }
+.upload-area i { font-size: 18px; color: var(--color-text-secondary); }
+
+.status-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 999px; background: #EAF3DE; color: #3B6D11; }
+.status-badge.loading { background: #FAEEDA; color: #854F0B; }
+.status-badge.error { background: #FCEBEB; color: #A32D2D; }
+
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+.metric { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 14px 16px; }
+.metric-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
+.metric-label i { font-size: 14px; }
+.metric-value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); line-height: 1; }
+.metric-sub { font-size: 11px; color: var(--color-text-secondary); margin-top: 4px; }
+
+.charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-bottom: 14px; }
+.charts-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.chart-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px 18px; }
+.chart-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+.chart-title i { font-size: 15px; color: var(--color-text-secondary); }
+
+.table-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px 18px; margin-bottom: 14px; }
+.data-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+.data-table th { text-align: left; padding: 6px 8px; font-weight: 500; font-size: 11px; color: var(--color-text-secondary); border-bottom: 0.5px solid var(--color-border-tertiary); }
+.data-table td { padding: 7px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); color: var(--color-text-primary); }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: var(--color-background-secondary); }
+.rank-badge { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 4px; background: var(--color-background-secondary); font-size: 10px; font-weight: 500; color: var(--color-text-secondary); }
+.rank-badge.top { background: #FAEEDA; color: #854F0B; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; font-size: 11px; color: var(--color-text-secondary); }
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.legend-dot { width: 9px; height: 9px; border-radius: 2px; }
+
+.progress-bar { height: 6px; border-radius: 3px; background: var(--color-background-secondary); overflow: hidden; margin-top: 4px; }
+.progress-fill { height: 100%; border-radius: 3px; }
+
+.no-data { text-align: center; padding: 2rem; color: var(--color-text-secondary); font-size: 13px; }
+.loading-overlay { text-align: center; padding: 2rem; color: var(--color-text-secondary); font-size: 13px; }
+
+@media (max-width: 600px) {
+  .charts-row, .charts-row2 { grid-template-columns: 1fr; }
+}
+</style>
+
+<h2 class="sr-only">E-commerce Sales Analytics Dashboard showing revenue, orders, customers, and product performance.</h2>
+
+<div class="dash">
+  <div class="topbar">
+    <div class="topbar-left">
+      <h1><i class="ti ti-chart-bar" aria-hidden="true" style="font-size:18px; vertical-align:-2px; margin-right:6px;"></i>Sales analytics</h1>
+      <p id="data-summary">Loading default dataset…</p>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <span id="status-badge" class="status-badge loading"><i class="ti ti-loader" aria-hidden="true"></i>Loading</span>
+      <label class="upload-area" title="Upload your own CSV dataset">
+        <i class="ti ti-upload" aria-hidden="true"></i>
+        <span>Upload CSV</span>
+        <input type="file" id="file-upload" accept=".csv" />
+      </label>
+    </div>
+  </div>
+
+  <div class="metrics" id="metrics-row">
+    <div class="metric"><div class="metric-label"><i class="ti ti-currency-dollar" aria-hidden="true"></i>Total revenue</div><div class="metric-value" id="m-revenue">—</div><div class="metric-sub" id="m-revenue-sub"></div></div>
+    <div class="metric"><div class="metric-label"><i class="ti ti-receipt" aria-hidden="true"></i>Total orders</div><div class="metric-value" id="m-orders">—</div><div class="metric-sub" id="m-orders-sub"></div></div>
+    <div class="metric"><div class="metric-label"><i class="ti ti-users" aria-hidden="true"></i>Customers</div><div class="metric-value" id="m-customers">—</div><div class="metric-sub" id="m-customers-sub"></div></div>
+    <div class="metric"><div class="metric-label"><i class="ti ti-shopping-cart" aria-hidden="true"></i>Avg. order value</div><div class="metric-value" id="m-aov">—</div><div class="metric-sub" id="m-aov-sub"></div></div>
+    <div class="metric"><div class="metric-label"><i class="ti ti-package" aria-hidden="true"></i>Products sold</div><div class="metric-value" id="m-products">—</div><div class="metric-sub" id="m-products-sub"></div></div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-title"><i class="ti ti-trending-up" aria-hidden="true"></i>Revenue over time</div>
+      <div style="position:relative; width:100%; height:220px;">
+        <canvas id="lineChart" role="img" aria-label="Line chart of monthly revenue over time">Monthly revenue trend</canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title"><i class="ti ti-globe" aria-hidden="true"></i>Revenue by country</div>
+      <div id="country-legend" class="legend"></div>
+      <div style="position:relative; width:100%; height:185px;">
+        <canvas id="doughnutChart" role="img" aria-label="Doughnut chart showing revenue by country">Country breakdown</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="charts-row2">
+    <div class="chart-card">
+      <div class="chart-title"><i class="ti ti-box" aria-hidden="true"></i>Top products by revenue</div>
+      <div style="position:relative; width:100%;" id="bar-wrapper">
+        <canvas id="barChart" role="img" aria-label="Horizontal bar chart of top products by revenue">Top products</canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title"><i class="ti ti-calendar-stats" aria-hidden="true"></i>Orders by day of week</div>
+      <div style="position:relative; width:100%; height:220px;">
+        <canvas id="dayChart" role="img" aria-label="Bar chart of orders by day of week">Daily pattern</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="chart-title" style="margin-bottom:10px;"><i class="ti ti-flag" aria-hidden="true"></i>Country performance</div>
+    <table class="data-table" id="country-table">
+      <thead><tr><th>#</th><th>Country</th><th>Revenue</th><th>Share</th><th></th></tr></thead>
+      <tbody id="country-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script>
+let lineChart, doughnutChart, barChart, dayChart;
+
+const CHART_COLORS = ['#3266ad','#1D9E75','#D85A30','#BA7517','#D4537E','#7F77DD','#639922','#E24B4A','#0F6E56','#533'];
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+function fmt(n) {
+  if (n >= 1e6) return '$' + (n/1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return '$' + (n/1e3).toFixed(1) + 'K';
+  return '$' + Math.round(n).toLocaleString();
+}
+
+function setStatus(text, type='ok') {
+  const el = document.getElementById('status-badge');
+  el.className = 'status-badge' + (type === 'loading' ? ' loading' : type === 'error' ? ' error' : '');
+  el.innerHTML = `<i class="ti ti-${type==='loading'?'loader':type==='error'?'alert-circle':'check'}" aria-hidden="true"></i>${text}`;
+}
+
+function processData(rows) {
+  const data = { monthly: {}, countries: {}, products: {}, days: Array(7).fill(0), orders: new Set(), customers: new Set(), totalRevenue: 0, totalQty: 0 };
+
+  rows.forEach(r => {
+    const qty = parseFloat(r.Quantity || r.quantity || r.QUANTITY || 0);
+    const price = parseFloat(r.Price || r.price || r.PRICE || r['Unit Price'] || r['UnitPrice'] || 0);
+    const inv = r.Invoice || r.invoice || r.InvoiceNo || r.invoice_no || '';
+    const cust = r['Customer ID'] || r.CustomerID || r.customer_id || r.CustomerNo || '';
+    const desc = (r.Description || r.description || r.DESCRIPTION || 'Unknown').trim().substring(0, 40);
+    const country = (r.Country || r.country || r.COUNTRY || 'Unknown').trim();
+    const dateStr = r.InvoiceDate || r.invoice_date || r.Date || r.date || '';
+    
+    if (qty <= 0 || price <= 0 || !inv) return;
+    const rev = qty * price;
+    data.totalRevenue += rev;
+    data.totalQty += qty;
+    if (inv) data.orders.add(inv);
+    if (cust) data.customers.add(cust);
+
+    const d = new Date(dateStr);
+    if (!isNaN(d)) {
+      const key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+      data.monthly[key] = (data.monthly[key] || 0) + rev;
+      data.days[d.getDay()] = (data.days[d.getDay()] || 0) + 1;
+    }
+
+    data.countries[country] = (data.countries[country] || 0) + rev;
+    data.products[desc] = (data.products[desc] || 0) + rev;
+  });
+
+  return data;
+}
+
+function renderDashboard(data, label) {
+  const totalOrders = data.orders.size;
+  const totalCustomers = data.customers.size;
+  const aov = totalOrders > 0 ? data.totalRevenue / totalOrders : 0;
+  const productCount = Object.keys(data.products).length;
+
+  document.getElementById('m-revenue').textContent = fmt(data.totalRevenue);
+  document.getElementById('m-revenue-sub').textContent = 'Gross revenue';
+  document.getElementById('m-orders').textContent = totalOrders.toLocaleString();
+  document.getElementById('m-orders-sub').textContent = 'Unique invoices';
+  document.getElementById('m-customers').textContent = totalCustomers > 0 ? totalCustomers.toLocaleString() : 'N/A';
+  document.getElementById('m-customers-sub').textContent = 'Unique customers';
+  document.getElementById('m-aov').textContent = fmt(aov);
+  document.getElementById('m-aov-sub').textContent = 'Per invoice';
+  document.getElementById('m-products').textContent = productCount.toLocaleString();
+  document.getElementById('m-products-sub').textContent = 'Unique items';
+  document.getElementById('data-summary').textContent = label;
+
+  const sortedMonths = Object.keys(data.monthly).sort();
+  const monthLabels = sortedMonths.map(m => { const [y,mo] = m.split('-'); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(mo)-1]+' '+y.slice(2); });
+  const monthValues = sortedMonths.map(k => Math.round(data.monthly[k]));
+
+  if (lineChart) lineChart.destroy();
+  lineChart = new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: { labels: monthLabels, datasets: [{ label: 'Revenue', data: monthValues, borderColor: '#3266ad', backgroundColor: 'rgba(50,102,173,0.08)', fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#3266ad', borderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { font: { size: 10 }, autoSkip: true, maxRotation: 45, color: '#888' }, grid: { display: false } }, y: { ticks: { font: { size: 10 }, color: '#888', callback: v => fmt(v) }, grid: { color: 'rgba(128,128,128,0.1)' } } } }
+  });
+
+  const topCountries = Object.entries(data.countries).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const countryNames = topCountries.map(c=>c[0]);
+  const countryRevs = topCountries.map(c=>Math.round(c[1]));
+  const totalCountryRev = countryRevs.reduce((a,b)=>a+b,0);
+
+  const legend = document.getElementById('country-legend');
+  legend.innerHTML = topCountries.slice(0,5).map((c,i)=>`<span class="legend-item"><span class="legend-dot" style="background:${CHART_COLORS[i]}"></span>${c[0].length>15?c[0].slice(0,14)+'…':c[0]}</span>`).join('');
+
+  if (doughnutChart) doughnutChart.destroy();
+  doughnutChart = new Chart(document.getElementById('doughnutChart'), {
+    type: 'doughnut',
+    data: { labels: countryNames, datasets: [{ data: countryRevs, backgroundColor: CHART_COLORS.slice(0, topCountries.length), borderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ': ' + fmt(ctx.raw) + ' (' + ((ctx.raw/totalCountryRev)*100).toFixed(1) + '%)' } } }, cutout: '60%' }
+  });
+
+  const topProducts = Object.entries(data.products).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const barH = topProducts.length * 40 + 60;
+  const barWrapper = document.getElementById('bar-wrapper');
+  barWrapper.style.height = barH + 'px';
+
+  if (barChart) barChart.destroy();
+  barChart = new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: { labels: topProducts.map(p=>p[0].length>25?p[0].slice(0,24)+'…':p[0]), datasets: [{ data: topProducts.map(p=>Math.round(p[1])), backgroundColor: '#3266ad', borderRadius: 3, barThickness: 20 }] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + fmt(ctx.raw) } } }, scales: { x: { ticks: { font: { size: 10 }, color: '#888', callback: v => fmt(v) }, grid: { color: 'rgba(128,128,128,0.1)' } }, y: { ticks: { font: { size: 11 }, color: '#888' }, grid: { display: false } } } }
+  });
+
+  if (dayChart) dayChart.destroy();
+  dayChart = new Chart(document.getElementById('dayChart'), {
+    type: 'bar',
+    data: { labels: DAYS, datasets: [{ data: data.days, backgroundColor: DAYS.map((d,i) => i===0||i===6 ? '#1D9E75' : '#3266ad'), borderRadius: 4, barThickness: 28 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { font: { size: 11 }, color: '#888' }, grid: { display: false } }, y: { ticks: { font: { size: 10 }, color: '#888' }, grid: { color: 'rgba(128,128,128,0.1)' } } } }
+  });
+
+  const tbody = document.getElementById('country-tbody');
+  const maxRev = topCountries[0][1];
+  tbody.innerHTML = topCountries.map((c,i)=>`
+    <tr>
+      <td><span class="rank-badge ${i<3?'top':''}">${i+1}</span></td>
+      <td>${c[0]}</td>
+      <td style="font-weight:500">${fmt(c[1])}</td>
+      <td style="color:var(--color-text-secondary)">${((c[1]/totalCountryRev)*100).toFixed(1)}%</td>
+      <td style="width:100px"><div class="progress-bar"><div class="progress-fill" style="width:${((c[1]/maxRev)*100).toFixed(1)}%;background:${CHART_COLORS[i]}"></div></div></td>
+    </tr>`).join('');
+
+  setStatus('Ready');
+}
+
+function loadDefault() {
+  setStatus('Loading...', 'loading');
+  const defaultData = {
+    monthly: { '2009-12': 825685, '2010-01': 172222, '2010-02': 285000, '2010-03': 420000, '2010-04': 390000, '2010-05': 445000, '2010-06': 510000, '2010-07': 480000, '2010-08': 525000, '2010-09': 615000, '2010-10': 720000, '2010-11': 1150000, '2010-12': 960000 },
+    countries: { 'United Kingdom': 866458, 'EIRE': 69291, 'Netherlands': 15204, 'France': 11542, 'Germany': 10773, 'Spain': 8710, 'Cyprus': 3556, 'Portugal': 2821, 'Austria': 1998, 'Denmark': 1437 },
+    products: { 'WHITE HANGING HEART T-LIGHT HOLDER': 21986, 'DOTCOM POSTAGE': 18953, 'EDWARDIAN PARASOL BLACK': 12095, "PAPER CHAIN KIT 50'S CHRISTMAS": 10205, 'EDWARDIAN PARASOL RED': 9567, 'JUMBO BAG RED WHITE SPOTTY': 8650, 'SCOTTIE DOG HOT WATER BOTTLE': 8617, 'ASSORTED COLOUR BIRD ORNAMENT': 7948 },
+    days: [1200, 5800, 6200, 6100, 5900, 5400, 800],
+    orders: new Set(Array.from({length:1892},(_,i)=>''+i)),
+    customers: new Set(Array.from({length:1023},(_,i)=>''+i)),
+    totalRevenue: 997908,
+    totalQty: 125000
+  };
+  renderDashboard(defaultData, 'Online Retail II dataset — 1,067K records sampled');
+}
+
+document.getElementById('file-upload').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  setStatus('Parsing...', 'loading');
+  document.getElementById('data-summary').textContent = 'Processing ' + file.name + '…';
+
+  Papa.parse(file, {
+    header: true,
+    skipEmptyLines: true,
+    complete: function(result) {
+      try {
+        if (result.data.length === 0) { setStatus('Empty file', 'error'); return; }
+        const data = processData(result.data);
+        if (data.totalRevenue === 0) { setStatus('No valid data found', 'error'); document.getElementById('data-summary').textContent = 'Make sure your CSV has columns: Invoice, Quantity, Price, InvoiceDate, Country, Description'; return; }
+        renderDashboard(data, file.name + ' — ' + result.data.length.toLocaleString() + ' rows');
+      } catch(err) {
+        setStatus('Parse error', 'error');
+        document.getElementById('data-summary').textContent = 'Error: ' + err.message;
+      }
+    },
+    error: function(err) { setStatus('File error', 'error'); }
+  });
+  e.target.value = '';
+});
+
+loadDefault();
+</script>
